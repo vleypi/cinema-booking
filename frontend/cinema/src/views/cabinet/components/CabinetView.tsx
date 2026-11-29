@@ -1,9 +1,8 @@
 "use client";
 
-import { joinClassNames } from "@luch/shared/lib";
 import { useState } from "react";
 import { ROUTES } from "@/shared/config";
-import { Button, ButtonLink, CHIP_CLASS_NAME, CONTAINER_CLASS_NAME, MONO_LABEL_CLASS_NAME, PANEL_CLASS_NAME } from "@/shared/ui";
+import { Button, ButtonLink, CHIP_CLASS_NAME, CONTAINER_CLASS_NAME, MONO_LABEL_CLASS_NAME } from "@/shared/ui";
 import { useCustomerLogout, useCustomerMe, useCustomerOrders } from "@/entities/customer";
 import { OrderCard } from "@/views/cabinet/components/OrderCard";
 import { ProfileCard } from "@/views/cabinet/components/ProfileCard";
@@ -67,14 +66,14 @@ export const CabinetView = () => {
           ) : isOrdersLoading ? (
             <p className="text-paper/64">{CABINET_TEXT.loading}</p>
           ) : visibleOrders.length === 0 ? (
-            <div className={joinClassNames(PANEL_CLASS_NAME, "grid max-w-xl justify-items-start gap-5 bg-ink-2 p-6 sm:p-8")}>
+            <div className="grid max-w-xl justify-items-start gap-5 border-t border-paper/13 pt-8">
               <p className="text-paper/72">{tab === "upcoming" ? CABINET_TEXT.emptyUpcoming : CABINET_TEXT.emptyPast}</p>
               <ButtonLink href={ROUTES.home} variant="ghost" size="small">
                 {CABINET_TEXT.goToSchedule}
               </ButtonLink>
             </div>
           ) : (
-            <div className="grid gap-5">
+            <div className="border-t border-paper/13">
               {visibleOrders.map((order) => (
                 <OrderCard key={order.id} order={order} />
               ))}

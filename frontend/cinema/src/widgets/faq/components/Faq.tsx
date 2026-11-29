@@ -5,8 +5,16 @@ import { FAQ_ITEMS, FAQ_TEXT } from "@/widgets/faq/constants/faq.constant";
 
 const TITLE_ID = `${SECTION_IDS.faq}-title`;
 
-export const Faq = () => (
-  <section id={SECTION_IDS.faq} aria-labelledby={TITLE_ID} className="scroll-mt-nav border-t border-paper/13 px-gutter py-[clamp(5rem,11vw,10rem)]">
+interface IFaqProps {
+  withTopBorder?: boolean;
+}
+
+export const Faq = ({ withTopBorder = true }: IFaqProps) => (
+  <section
+    id={SECTION_IDS.faq}
+    aria-labelledby={TITLE_ID}
+    className={joinClassNames("scroll-mt-nav px-gutter py-[clamp(5rem,11vw,10rem)]", withTopBorder && "border-t border-paper/13")}
+  >
     <div className={joinClassNames(CONTAINER_CLASS_NAME, "grid items-start gap-x-[clamp(2rem,6vw,6rem)] gap-y-8 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.2fr)]")}>
       <div className="grid gap-6 lg:sticky lg:top-[calc(var(--spacing-nav)+2rem)]">
         <MaskedHeading id={TITLE_ID} text={FAQ_TEXT.title} className={SECTION_TITLE_CLASS_NAME} />

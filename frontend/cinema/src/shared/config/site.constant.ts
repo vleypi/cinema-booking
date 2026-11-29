@@ -4,7 +4,12 @@ export const SITE_TEXT = {
   description: "Выберите сеанс и место на схеме зала, оплатите картой и получите билет с QR-кодом на почту.",
   skipToContent: "К содержанию",
   homeLabel: "Кинотеатр «Луч», в начало",
-  buyTicket: "Купить билет",
+  navLabel: "Основная навигация",
+  navAfisha: "Афиша",
+  navSchedule: "Расписание",
+  navComingSoon: "Скоро",
+  navAbout: "О нас",
+  login: "Войти",
   cabinet: "Кабинет",
   chooseSession: "Выбрать сеанс",
 } as const;

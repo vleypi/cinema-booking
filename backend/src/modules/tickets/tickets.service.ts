@@ -172,7 +172,7 @@ export class TicketsService implements OnModuleInit, OnModuleDestroy {
     const pdfBuffer = await buildOrderTicketsPdf(pdfData, this.#qrSecret);
     const refundToken = createRefundToken(order.id, order.session.startsAt, this.#qrSecret);
     const refundUrl = `${this.#cinemaPublicUrl}/refund?token=${encodeURIComponent(refundToken)}`;
-    const cabinetUrl = `${this.#cinemaPublicUrl}/cabinet/orders/${order.id}`;
+    const cabinetUrl = `${this.#cinemaPublicUrl}/cabinet`;
 
     await this.mail.sendMail({
       to: order.contactEmail,

@@ -19,4 +19,10 @@ export const orderService = {
 
     return data;
   },
+
+  syncOrderPayment: async (orderNumber: string): Promise<{ status: string }> => {
+    const { data } = await apiClient.post<{ status: string }>(`/orders/${encodeURIComponent(orderNumber)}/payments/sync`);
+
+    return data;
+  },
 };

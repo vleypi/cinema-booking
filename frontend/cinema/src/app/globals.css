@@ -26,7 +26,8 @@
   --animate-pulse-dot: pulse-dot 2s ease-in-out infinite;
   --animate-fade-in: fade-in 1.6s ease-out both;
   --animate-fade-rise: fade-rise 0.9s var(--ease-out-expo) both;
-  --animate-line-rise: line-rise 1.15s var(--ease-out-expo) both;
+  --animate-beam-project: beam-project 1.25s var(--ease-out-expo) both;
+  --animate-beam-lead: beam-lead 1s var(--ease-out-expo) both;
 
   @keyframes flicker {
     0%,
@@ -66,9 +67,47 @@
     }
   }
 
-  @keyframes line-rise {
-    from {
-      transform: translateY(108%);
+  @keyframes beam-project {
+    0% {
+      opacity: 0;
+      clip-path: polygon(100% 0%, 100% 0%, 100% 100%, 100% 100%);
+      transform: translateX(4%) scaleX(1.06);
+      filter: blur(14px) brightness(2.4);
+    }
+    38% {
+      opacity: 1;
+      filter: blur(5px) brightness(1.55);
+    }
+    72% {
+      opacity: 0.9;
+      clip-path: polygon(-8% 0%, 104% 0%, 104% 100%, -2% 100%);
+      filter: blur(1px) brightness(1.18);
+    }
+    80% {
+      opacity: 1;
+      filter: blur(0px) brightness(1.06);
+    }
+    86% {
+      opacity: 0.93;
+    }
+    100% {
+      opacity: 1;
+      clip-path: polygon(-8% 0%, 104% 0%, 104% 100%, -8% 100%);
+      transform: translateX(0) scaleX(1);
+      filter: blur(0px) brightness(1);
+    }
+  }
+
+  @keyframes beam-lead {
+    0% {
+      opacity: 0;
+      transform: translateX(18px);
+      filter: blur(8px);
+    }
+    100% {
+      opacity: 1;
+      transform: translateX(0);
+      filter: blur(0px);
     }
   }
 }
