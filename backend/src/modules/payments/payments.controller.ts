@@ -21,6 +21,13 @@ export class PaymentsController {
     return this.payments.createOnlinePayment(orderId);
   }
 
+  @Post('orders/:orderNumber/payments/sync')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse()
+  syncOrderPayment(@Param('orderNumber') orderNumber: string): Promise<{ status: string }> {
+    return this.payments.syncOrderPayment(orderNumber);
+  }
+
   @Post('payments/yookassa/webhook')
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({ type: WebhookAckDto })

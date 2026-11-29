@@ -27,7 +27,7 @@ interface IPageLayout {
   codeSize: number;
   hintSize: number;
   qrSize: number;
-  qrMoveDown: number;
+  qrGap: number;
 }
 
 const PAGE_LAYOUTS: Record<TicketPdfFormat, IPageLayout> = {
@@ -41,7 +41,7 @@ const PAGE_LAYOUTS: Record<TicketPdfFormat, IPageLayout> = {
     codeSize: 12,
     hintSize: 9,
     qrSize: 160,
-    qrMoveDown: 11,
+    qrGap: 14,
   },
   a4: {
     size: 'A4',
@@ -53,7 +53,7 @@ const PAGE_LAYOUTS: Record<TicketPdfFormat, IPageLayout> = {
     codeSize: 14,
     hintSize: 10,
     qrSize: 200,
-    qrMoveDown: 13,
+    qrGap: 18,
   },
   receipt: {
     size: [226.77, 420],
@@ -65,7 +65,7 @@ const PAGE_LAYOUTS: Record<TicketPdfFormat, IPageLayout> = {
     codeSize: 9.5,
     hintSize: 7.5,
     qrSize: 126,
-    qrMoveDown: 10,
+    qrGap: 10,
   },
 };
 
@@ -132,7 +132,7 @@ export const buildOrderTicketsPdf = async (
 
       doc.font(boldFont).fontSize(layout.titleSize).text('Кинотеатр «Луч»');
       doc.moveDown(0.2);
-      doc.font(regularFont).fontSize(layout.hintSize).fillColor('#555555').text(`Электронный билет · Заказ ${data.orderNumber}`);
+      doc.font(regularFont).fontSize(layout.hintSize).fillColor('#555555').text(`Электронный билет, заказ ${data.orderNumber}`);
 
       doc.moveDown(0.6);
       doc.fillColor('#111111').font(boldFont).fontSize(layout.filmSize).text(`${data.filmTitle} (${data.format})`);
@@ -149,9 +149,10 @@ export const buildOrderTicketsPdf = async (
       doc.font(regularFont).fontSize(layout.bodySize).text(`Стоимость: ${formatKopecksToRubles(ticket.price)} ₽`);
 
       doc.moveDown(0.6);
+      const qrTop = doc.y;
       const qrX = (doc.page.width - layout.qrSize) / 2;
-      doc.image(qrBuffers[index], qrX, doc.y, { width: layout.qrSize, height: layout.qrSize });
-      doc.moveDown(layout.qrMoveDown);
+      doc.image(qrBuffers[index], qrX, qrTop, { width: layout.qrSize, height: layout.qrSize });
+      doc.y = qrTop + layout.qrSize + layout.qrGap;
 
       doc.font(boldFont).fontSize(layout.codeSize).text(`Код билета: ${ticket.code}`, { align: 'center' });
       doc.moveDown(0.25);

@@ -2,7 +2,9 @@
 
 import { ApiError } from "@luch/shared/api";
 import { formatRubles, joinClassNames } from "@luch/shared/lib";
+import Link from "next/link";
 import { useState } from "react";
+import { ROUTES } from "@/shared/config";
 import { Button, MONO_LABEL_CLASS_NAME, PANEL_CLASS_NAME } from "@/shared/ui";
 import type { ICustomerProfile } from "@/entities/customer";
 import { type IOrder, type ISessionSeat, useCreateOnlinePayment, useCreateOrder } from "@/entities/order";
@@ -244,7 +246,16 @@ export const CheckoutForm = ({
                 onChange={(event) => setPrivacyAccepted(event.target.checked)}
                 className="mt-0.5 h-4 w-4 accent-warm"
               />
-              <span>{BOOK_SEATS_TEXT.privacyLabel}</span>
+              <span>
+                {BOOK_SEATS_TEXT.privacyLabel}{" "}
+                <Link href={ROUTES.privacy} target="_blank" className="text-warm underline underline-offset-2 hover:text-paper">
+                  Политикой конфиденциальности
+                </Link>{" "}
+                и{" "}
+                <Link href={ROUTES.offer} target="_blank" className="text-warm underline underline-offset-2 hover:text-paper">
+                  Публичной офертой
+                </Link>
+              </span>
             </label>
             {fieldErrors.privacyAccepted && <span className="text-xs text-signal">{fieldErrors.privacyAccepted}</span>}
           </>

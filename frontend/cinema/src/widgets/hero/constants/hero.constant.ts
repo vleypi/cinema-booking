@@ -14,7 +14,7 @@ export const HERO_TEXT = {
   lead: "Сеть кинотеатров «Луч» — лазерная проекция 4K, объёмный звук и уютные залы с комфортными креслами и диванами на двоих.",
 } as const;
 
-export const TITLE_LINE_DELAY_CLASSES = ["delay-250", "delay-360", "delay-470"] as const;
+export const TITLE_LINE_DELAY_CLASSES = ["delay-200", "delay-350", "delay-500"] as const;
 
 export const BEAMS = {
   desktop: { apexX: 0.475, apexY: 0.5 },

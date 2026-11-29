@@ -12,7 +12,7 @@ export const Hero = () => (
     <HeroMedia />
     <div className={CONTAINER_CLASS_NAME}>
       <HeroTitle />
-      <div className="animate-fade-rise max-w-136 delay-750">
+      <div className="animate-beam-lead max-w-136 delay-700">
         <p className="mb-6 max-w-lg text-[clamp(1rem,1.35vw,1.25rem)] text-paper [text-shadow:0_2px_16px_rgb(6_6_6/0.95)]">{HERO_TEXT.lead}</p>
         <ScrollButton sectionId={SECTION_IDS.schedule} className="max-sm:w-full">
           {SITE_TEXT.chooseSession}

@@ -1,5 +1,6 @@
 import { joinClassNames } from "@luch/shared/lib";
-import { SITE_CONTACTS, SITE_TEXT } from "@/shared/config";
+import Link from "next/link";
+import { ROUTES, SITE_CONTACTS, SITE_TEXT } from "@/shared/config";
 import { CONTAINER_CLASS_NAME, MONO_LABEL_CLASS_NAME } from "@/shared/ui";
 import { FooterCinema } from "@/widgets/site-footer/components/FooterCinema";
 import { SITE_FOOTER_TEXT } from "@/widgets/site-footer/constants/site-footer.constant";
@@ -31,7 +32,18 @@ export const SiteFooter = () => (
           </p>
         </div>
       </div>
-      <p className="mt-10 text-center text-[0.82rem] text-paper/38">{SITE_FOOTER_TEXT.legal(new Date().getFullYear())}</p>
+      <nav aria-label="Информация и документы" className="mt-10 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 border-t border-paper/10 pt-6 text-sm text-paper/64">
+        <Link href={ROUTES.about} className="inline-flex min-h-10 items-center transition-colors hover:text-paper">
+          {SITE_FOOTER_TEXT.aboutLink}
+        </Link>
+        <Link href={ROUTES.offer} className="inline-flex min-h-10 items-center transition-colors hover:text-paper">
+          {SITE_FOOTER_TEXT.offerLink}
+        </Link>
+        <Link href={ROUTES.privacy} className="inline-flex min-h-10 items-center transition-colors hover:text-paper">
+          {SITE_FOOTER_TEXT.privacyLink}
+        </Link>
+      </nav>
+      <p className="mt-4 text-center text-[0.82rem] text-paper/38">{SITE_FOOTER_TEXT.legal(new Date().getFullYear())}</p>
     </div>
   </footer>
 );

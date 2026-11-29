@@ -120,33 +120,7 @@ export class PaymentsService {
         return { ok: true };
       }
 
-      const paidAt = remote.captured_at ? new Date(remote.captured_at) : new Date();
-      const activatedTickets = await this.dataSource.transaction(async (manager) => {
-        const paymentResult = await manager
-          .getRepository(Payment)
-          .update({ id: payment.id, status: PaymentStatus.Pending }, { status: PaymentStatus.Succeeded, paidAt });
-        if (!paymentResult.affected) return [];
-
-        const orderResult = await manager
-          .getRepository(Order)
-          .update({ id: payment.orderId, status: OrderStatus.PendingPayment }, { status: OrderStatus.Paid, holdExpiresAt: null });
-        if (!orderResult.affected) return [];
-
-        const tickets = await manager.getRepository(Ticket).find({
-          select: { id: true, sessionId: true, seatId: true },
-          where: { orderId: payment.orderId, status: TicketStatus.Reserved },
-        });
-        if (tickets.length > 0) {
-          await manager.getRepository(Ticket).update({ orderId: payment.orderId, status: TicketStatus.Reserved }, { status: TicketStatus.Active });
-        }
-
-        return tickets;
-      });
-
-      if (activatedTickets.length > 0) {
-        await this.redis.del(...activatedTickets.map((ticket) => seatHoldKey(ticket.sessionId, ticket.seatId)));
-        await this.ticketsService.enqueueOrderTicketsEmail(payment.orderId).catch(() => undefined);
-      }
+      await this.#finalizeSucceededPayment(payment, remote.captured_at);
 
       return { ok: true };
     }
@@ -159,5 +133,70 @@ export class PaymentsService {
     }
 
     return { ok: true };
+  }
+
+  async syncOrderPayment(orderNumber: string): Promise<{ status: OrderStatus }> {
+    const order = await this.orders.findOneBy({ number: orderNumber });
+    if (!order) {
+      throw new NotFoundException(PAYMENT_MESSAGES.orderNotFound);
+    }
+    if (order.status !== OrderStatus.PendingPayment) {
+      return { status: order.status };
+    }
+
+    const payment = await this.payments.findOne({
+      where: { orderId: order.id, provider: PaymentProvider.YooKassa },
+      order: { createdAt: 'DESC', id: 'DESC' },
+    });
+    if (!payment?.externalId) {
+      return { status: order.status };
+    }
+
+    const remote = await this.yooKassa.getPayment(payment.externalId);
+    const remoteKopecks = parseRublesToKopecks(remote.amount.value);
+    if (remote.amount.currency !== PAYMENT_CURRENCY || remoteKopecks !== payment.amount) {
+      return { status: order.status };
+    }
+
+    if (remote.status === 'succeeded') {
+      await this.#finalizeSucceededPayment(payment, remote.captured_at);
+      return { status: OrderStatus.Paid };
+    }
+
+    if (remote.status === 'canceled' && payment.status === PaymentStatus.Pending) {
+      await this.payments.update({ id: payment.id, status: PaymentStatus.Pending }, { status: PaymentStatus.Canceled });
+    }
+
+    return { status: order.status };
+  }
+
+  async #finalizeSucceededPayment(payment: Payment, capturedAt?: string): Promise<void> {
+    const paidAt = capturedAt ? new Date(capturedAt) : new Date();
+    const activatedTickets = await this.dataSource.transaction(async (manager) => {
+      const paymentResult = await manager
+        .getRepository(Payment)
+        .update({ id: payment.id, status: PaymentStatus.Pending }, { status: PaymentStatus.Succeeded, paidAt });
+      if (!paymentResult.affected) return [];
+
+      const orderResult = await manager
+        .getRepository(Order)
+        .update({ id: payment.orderId, status: OrderStatus.PendingPayment }, { status: OrderStatus.Paid, holdExpiresAt: null });
+      if (!orderResult.affected) return [];
+
+      const tickets = await manager.getRepository(Ticket).find({
+        select: { id: true, sessionId: true, seatId: true },
+        where: { orderId: payment.orderId, status: TicketStatus.Reserved },
+      });
+      if (tickets.length > 0) {
+        await manager.getRepository(Ticket).update({ orderId: payment.orderId, status: TicketStatus.Reserved }, { status: TicketStatus.Active });
+      }
+
+      return tickets;
+    });
+
+    if (activatedTickets.length > 0) {
+      await this.redis.del(...activatedTickets.map((ticket) => seatHoldKey(ticket.sessionId, ticket.seatId)));
+      await this.ticketsService.enqueueOrderTicketsEmail(payment.orderId).catch(() => undefined);
+    }
   }
 }

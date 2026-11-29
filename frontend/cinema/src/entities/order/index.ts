@@ -11,3 +11,4 @@ export type {
   ISessionSeatsResponse,
   SeatType,
 } from "@/entities/order/interfaces/order.interface";
+export { orderService } from "@/entities/order/services/order.service";
