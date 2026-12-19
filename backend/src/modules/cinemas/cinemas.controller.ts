@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type IPage, PageDto } from '@/common/pagination/page.js';
 import { Auth } from '@/modules/auth/auth.decorator.js';
 import { Permission } from '@/modules/auth/permissions.js';
@@ -16,6 +16,7 @@ export class CinemasController {
 
   @Get()
   @Auth(Permission.ManageCinemas)
+  @ApiOperation({ summary: 'Получить список кинотеатров сети' })
   @ApiOkResponse({ type: PageDto(CinemaDto) })
   findPage(@Query() query: ListCinemasQueryDto): Promise<IPage<CinemaDto>> {
     return this.cinemas.findPage(query);
@@ -23,6 +24,7 @@ export class CinemasController {
 
   @Post()
   @Auth(Permission.ManageCinemas)
+  @ApiOperation({ summary: 'Создать новый кинотеатр в сети' })
   @ApiCreatedResponse({ type: CinemaDto })
   @ApiConflictResponse()
   create(@Body() dto: CreateCinemaDto): Promise<CinemaDto> {
@@ -31,6 +33,7 @@ export class CinemasController {
 
   @Patch(':cinemaId')
   @Auth(Permission.ManageCinemas)
+  @ApiOperation({ summary: 'Обновить параметры или статус публикации кинотеатра' })
   @ApiOkResponse({ type: CinemaDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse()

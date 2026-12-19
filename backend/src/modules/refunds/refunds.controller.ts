@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { Auth, CurrentStaff } from '@/modules/auth/auth.decorator.js';
 import { Permission } from '@/modules/auth/permissions.js';
@@ -17,6 +17,7 @@ export class RefundsController {
 
   @Post('customer/orders/:orderId/refunds')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Оформить возврат билетов из личного кабинета зрителя' })
   @ApiCreatedResponse({ type: RefundDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse()
@@ -29,6 +30,7 @@ export class RefundsController {
   }
 
   @Get('refunds/by-token')
+  @ApiOperation({ summary: 'Получить предпросмотр возврата по одноразовой ссылке из письма' })
   @ApiOkResponse({ type: RefundPreviewDto })
   @ApiBadRequestResponse()
   @ApiConflictResponse()
@@ -37,6 +39,7 @@ export class RefundsController {
   }
 
   @Post('refunds/by-token')
+  @ApiOperation({ summary: 'Подтвердить возврат билетов по одноразовой ссылке из письма' })
   @ApiCreatedResponse({ type: RefundDto })
   @ApiBadRequestResponse()
   @ApiConflictResponse()
@@ -46,6 +49,7 @@ export class RefundsController {
 
   @Post('cinemas/:cinemaId/box-office/orders/:orderId/refunds')
   @Auth(Permission.RefundTickets)
+  @ApiOperation({ summary: 'Оформить возврат билетов в кассе' })
   @ApiCreatedResponse({ type: RefundDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()

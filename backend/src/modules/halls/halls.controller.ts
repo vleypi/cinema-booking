@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { Auth, CurrentStaff } from '@/modules/auth/auth.decorator.js';
 import { Permission } from '@/modules/auth/permissions.js';
@@ -22,6 +22,7 @@ export class HallsController {
 
   @Get('cinemas/:cinemaId/halls')
   @Auth(Permission.ManageSchedule)
+  @ApiOperation({ summary: 'Получить список залов кинотеатра' })
   @ApiOkResponse({ type: [HallDto] })
   findByCinema(@Param('cinemaId') cinemaId: string, @Query() query: ListHallsQueryDto): Promise<HallDto[]> {
     return this.halls.findByCinema(cinemaId, query);
@@ -29,6 +30,7 @@ export class HallsController {
 
   @Post('cinemas/:cinemaId/halls')
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Создать новый зал в кинотеатре' })
   @ApiCreatedResponse({ type: HallDto })
   create(@Param('cinemaId') cinemaId: string, @Body() dto: CreateHallDto): Promise<HallDto> {
     return this.halls.create(cinemaId, dto);
@@ -36,6 +38,7 @@ export class HallsController {
 
   @Patch('halls/:id')
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Обновить параметры зала' })
   @ApiOkResponse({ type: HallDto })
   @ApiNotFoundResponse()
   update(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string, @Body() dto: UpdateHallDto): Promise<HallDto> {
@@ -44,6 +47,7 @@ export class HallsController {
 
   @Post('halls/:id/price-zones')
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Создать ценовую зону в зале' })
   @ApiCreatedResponse({ type: PriceZoneDto })
   @ApiNotFoundResponse()
   createPriceZone(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string, @Body() dto: CreatePriceZoneDto): Promise<PriceZoneDto> {
@@ -52,6 +56,7 @@ export class HallsController {
 
   @Patch('price-zones/:id')
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Обновить ценовую зону зала' })
   @ApiOkResponse({ type: PriceZoneDto })
   @ApiNotFoundResponse()
   updatePriceZone(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string, @Body() dto: UpdatePriceZoneDto): Promise<PriceZoneDto> {
@@ -61,6 +66,7 @@ export class HallsController {
   @Delete('price-zones/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Удалить неиспользуемую ценовую зону зала' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse()
@@ -70,6 +76,7 @@ export class HallsController {
 
   @Get('halls/:id/layout')
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Получить актуальную версию схемы рассадки зала' })
   @ApiOkResponse({ type: HallLayoutDto })
   @ApiNotFoundResponse()
   findCurrentLayout(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string): Promise<HallLayoutDto> {
@@ -78,6 +85,7 @@ export class HallsController {
 
   @Post('halls/:id/layouts')
   @Auth(Permission.ManageHalls)
+  @ApiOperation({ summary: 'Сохранить новую версию схемы рассадки зала' })
   @ApiCreatedResponse({ type: HallLayoutDto, description: 'Новая версия схемы становится текущей, старые сеансы сохраняют свою' })
   @ApiNotFoundResponse()
   createLayout(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string, @Body() dto: CreateHallLayoutDto): Promise<HallLayoutDto> {

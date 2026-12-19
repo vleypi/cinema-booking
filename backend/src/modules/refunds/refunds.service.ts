@@ -3,6 +3,7 @@ import { BadRequestException, ConflictException, Injectable, NotFoundException }
 import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, type Repository } from 'typeorm';
+import { escapeHtml } from '@/common/mail/html-escape.util.js';
 import { MailService } from '@/common/mail/mail.service.js';
 import { RedisClient } from '@/common/redis/redis.client.js';
 import type { EnvironmentVariables } from '@/config/environment.js';
@@ -283,8 +284,8 @@ export class RefundsService {
           text: `${reasonLine}\nСумма возврата: ${rubleAmount} ₽.\nКоличество билетов: ${ticketIds.length}.`,
           html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#060606;color:#ece6d8;">
   <h1 style="margin:0 0 12px;font-size:20px;">Кинотеатр «Луч»</h1>
-  <p style="margin:0 0 12px;">${reasonLine}</p>
-  <p style="margin:0;">Сумма возврата: <strong>${rubleAmount} ₽</strong> (${ticketIds.length} шт.)</p>
+  <p style="margin:0 0 12px;">${escapeHtml(reasonLine)}</p>
+  <p style="margin:0;">Сумма возврата: <strong>${escapeHtml(rubleAmount)} ₽</strong> (${ticketIds.length} шт.)</p>
 </div>`,
         })
         .catch(() => undefined);

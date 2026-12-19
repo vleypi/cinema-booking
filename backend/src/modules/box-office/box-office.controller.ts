@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post, Query, Res } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import type { Response } from 'express';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { Auth, CurrentStaff } from '@/modules/auth/auth.decorator.js';
@@ -25,6 +25,7 @@ export class BoxOfficeController {
 
   @Get('sessions')
   @Auth(Permission.SellTickets)
+  @ApiOperation({ summary: 'Получить сеансы кинотеатра на день для продажи в кассе' })
   @ApiOkResponse({ type: [SessionDto] })
   findSessionsByDay(
     @Param('cinemaId', ParseIdPipe) cinemaId: string,
@@ -35,6 +36,7 @@ export class BoxOfficeController {
 
   @Get('sessions/:sessionId/seats')
   @Auth(Permission.SellTickets)
+  @ApiOperation({ summary: 'Получить схему мест сеанса для кассы' })
   @ApiOkResponse({ type: SessionSeatsDto })
   @ApiNotFoundResponse()
   @ApiConflictResponse()
@@ -47,6 +49,7 @@ export class BoxOfficeController {
 
   @Post('orders')
   @Auth(Permission.SellTickets)
+  @ApiOperation({ summary: 'Оформить кассовую продажу билетов без лимита 5 мест' })
   @ApiCreatedResponse({ type: BoxOfficeOrderDto })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
@@ -61,6 +64,7 @@ export class BoxOfficeController {
 
   @Get('orders')
   @Auth(Permission.SearchOrders)
+  @ApiOperation({ summary: 'Найти заказы по номеру, коду билета, email или телефону' })
   @ApiOkResponse({ type: [BoxOfficeOrderDto] })
   searchOrders(
     @Param('cinemaId', ParseIdPipe) cinemaId: string,
@@ -71,6 +75,7 @@ export class BoxOfficeController {
 
   @Get('orders/:orderId/pdf')
   @Auth(Permission.SellTickets)
+  @ApiOperation({ summary: 'Сформировать PDF-билеты заказа для печати (A4 или лента 80 мм)' })
   @ApiNotFoundResponse()
   async printOrderPdf(
     @Param('cinemaId', ParseIdPipe) cinemaId: string,

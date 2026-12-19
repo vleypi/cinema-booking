@@ -1,5 +1,5 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { Auth, CurrentStaff } from '@/modules/auth/auth.decorator.js';
 import { Permission } from '@/modules/auth/permissions.js';
@@ -15,6 +15,7 @@ export class TicketsController {
 
   @Get('halls')
   @Auth(Permission.ScanTickets)
+  @ApiOperation({ summary: 'Получить список залов кинотеатра для фильтрации на входе' })
   @ApiOkResponse({ type: [CheckInHallOptionDto] })
   listCinemaHalls(@Param('cinemaId', ParseIdPipe) cinemaId: string): Promise<CheckInHallOptionDto[]> {
     return this.tickets.listCinemaHalls(cinemaId);
@@ -23,6 +24,7 @@ export class TicketsController {
   @Post('check-in')
   @Auth(Permission.ScanTickets)
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Проверить и погасить билет по подписанному QR-коду или 10-символьному коду' })
   @ApiOkResponse({ type: CheckInResultDto })
   @ApiBadRequestResponse()
   checkIn(

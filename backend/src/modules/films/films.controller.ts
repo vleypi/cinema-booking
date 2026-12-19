@@ -8,6 +8,7 @@ import {
   ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
+  ApiOperation,
   ApiPayloadTooLargeResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -36,6 +37,7 @@ export class FilmsController {
 
   @Get()
   @Auth(Permission.ManageFilms)
+  @ApiOperation({ summary: 'Получить страницу каталога фильмов для CRM' })
   @ApiOkResponse({ type: PageDto(FilmDto) })
   findPage(@Query() query: ListFilmsQueryDto): Promise<IPage<FilmDto>> {
     return this.films.findPage(query);
@@ -43,6 +45,7 @@ export class FilmsController {
 
   @Post()
   @Auth(Permission.ManageFilms)
+  @ApiOperation({ summary: 'Добавить новый фильм в каталог' })
   @ApiCreatedResponse({ type: FilmDto })
   create(@Body() dto: CreateFilmDto): Promise<FilmDto> {
     return this.films.create(dto);
@@ -50,6 +53,7 @@ export class FilmsController {
 
   @Patch(':id')
   @Auth(Permission.ManageFilms)
+  @ApiOperation({ summary: 'Обновить карточку фильма' })
   @ApiOkResponse({ type: FilmDto })
   @ApiNotFoundResponse()
   update(@Param('id', ParseIdPipe) id: string, @Body() dto: UpdateFilmDto): Promise<FilmDto> {
@@ -59,6 +63,7 @@ export class FilmsController {
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Auth(Permission.ManageFilms)
+  @ApiOperation({ summary: 'Удалить фильм, если у него нет сеансов' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   @ApiConflictResponse()
@@ -68,6 +73,7 @@ export class FilmsController {
 
   @Put(':id/poster')
   @Auth(Permission.ManageFilms)
+  @ApiOperation({ summary: 'Загрузить или заменить постер фильма' })
   @UseInterceptors(FileInterceptor(POSTER_FIELD, { limits: { fileSize: POSTER_MAX_BYTES } }))
   @ApiConsumes('multipart/form-data')
   @ApiBody({ schema: { type: 'object', required: [POSTER_FIELD], properties: { [POSTER_FIELD]: { type: 'string', format: 'binary' } } } })
