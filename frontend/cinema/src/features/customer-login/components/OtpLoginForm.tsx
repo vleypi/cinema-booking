@@ -1,7 +1,7 @@
 "use client";
 
 import { ApiError } from "@luch/shared/api";
-import { joinClassNames } from "@luch/shared/lib";
+import { joinClassNames, resolveSafeRedirect } from "@luch/shared/lib";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
 import { ROUTES } from "@/shared/config";
@@ -11,12 +11,6 @@ import { CUSTOMER_LOGIN_TEXT, OTP_LENGTH, OTP_RESEND_SECONDS } from "@/features/
 import { requestOtpSchema, verifyOtpSchema } from "@/features/customer-login/schemas/customer-login.schema";
 
 const OTP_SLOTS = Array.from({ length: OTP_LENGTH }, (_, index) => index);
-
-const getSafeNextRoute = (nextParam: string | null): string => {
-  if (!nextParam || !nextParam.startsWith("/") || nextParam.startsWith("//")) return ROUTES.cabinet;
-
-  return nextParam;
-};
 
 const getErrorMessage = (error: unknown): string => {
   if (error instanceof ApiError) {
@@ -96,7 +90,7 @@ export const OtpLoginForm = () => {
 
     try {
       await verifyOtp.mutateAsync({ email, code: parsed.data.code });
-      window.location.assign(getSafeNextRoute(searchParams.get("next")));
+      window.location.assign(resolveSafeRedirect(searchParams.get("next"), ROUTES.cabinet, ROUTES.login));
     } catch (error) {
       setErrorMessage(getErrorMessage(error));
     }

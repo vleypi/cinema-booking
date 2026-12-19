@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiNoContentResponse, ApiOkResponse, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { ApiNoContentResponse, ApiOkResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
 import type { EnvironmentVariables } from '@/config/environment.js';
 import { ACCESS_TOKEN_TTL_SECONDS, REFRESH_TOKEN_TTL_MS, AUTH_COOKIE_NAMES } from '@/modules/auth/auth.constant.js';
@@ -25,6 +25,7 @@ export class AuthController {
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Войти в систему под учётной записью сотрудника' })
   @ApiOkResponse({ type: StaffProfileDto })
   @ApiTooManyRequestsResponse()
   async login(@Body() { login, password }: LoginDto, @Res({ passthrough: true }) response: Response): Promise<StaffProfileDto> {
@@ -36,6 +37,7 @@ export class AuthController {
 
   @Post('refresh')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Обновить пару JWT-токенов сотрудника по refresh cookie' })
   @ApiNoContentResponse()
   async refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<void> {
     try {
@@ -49,6 +51,7 @@ export class AuthController {
 
   @Post('logout')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Выйти из сессии сотрудника и отозвать refresh-токен' })
   @ApiNoContentResponse()
   async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<void> {
     await this.auth.logout(request.cookies?.[AUTH_COOKIE_NAMES.refresh]);
@@ -57,6 +60,7 @@ export class AuthController {
 
   @Get('session')
   @Auth()
+  @ApiOperation({ summary: 'Проверить действительность сессии сотрудника' })
   @ApiOkResponse({ type: SessionDto })
   checkSession(): SessionDto {
     return { authenticated: true };
@@ -64,6 +68,7 @@ export class AuthController {
 
   @Get('me')
   @Auth()
+  @ApiOperation({ summary: 'Получить профиль текущего сотрудника и доступные кинотеатры' })
   @ApiOkResponse({ type: StaffProfileDto })
   me(@CurrentStaff() staff: StaffUser): Promise<StaffProfileDto> {
     return this.auth.getProfile(staff);
@@ -72,6 +77,7 @@ export class AuthController {
   @Post('password')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Auth()
+  @ApiOperation({ summary: 'Сменить пароль текущего сотрудника' })
   @ApiNoContentResponse()
   changePassword(@CurrentStaff() staff: StaffUser, @Body() { currentPassword, newPassword }: ChangePasswordDto): Promise<void> {
     return this.auth.changePassword(staff.id, currentPassword, newPassword);

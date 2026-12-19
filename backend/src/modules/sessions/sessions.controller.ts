@@ -1,5 +1,5 @@
 import { Body, Controller, Delete, Get, HttpCode, HttpStatus, Param, Post, Query } from '@nestjs/common';
-import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCreatedResponse, ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { Auth, CurrentStaff } from '@/modules/auth/auth.decorator.js';
 import { Permission } from '@/modules/auth/permissions.js';
@@ -17,6 +17,7 @@ export class SessionsController {
 
   @Get('cinemas/:cinemaId/sessions')
   @Auth(Permission.ManageSchedule)
+  @ApiOperation({ summary: 'Получить расписание сеансов кинотеатра на день' })
   @ApiOkResponse({ type: [SessionDto], description: 'Сеансы, которые начинаются в этот день по часовому поясу кинотеатра' })
   findByCinemaDay(@Param('cinemaId') cinemaId: string, @Query() { date }: ListSessionsQueryDto): Promise<SessionDto[]> {
     return this.sessions.findByCinemaDay(cinemaId, date);
@@ -24,6 +25,7 @@ export class SessionsController {
 
   @Post('cinemas/:cinemaId/sessions')
   @Auth(Permission.ManageSchedule)
+  @ApiOperation({ summary: 'Добавить сеанс в расписание с проверкой пересечений и перерыва 15 мин' })
   @ApiCreatedResponse({ type: SessionDto, description: 'Дата и время задаются в часовом поясе кинотеатра' })
   create(@Param('cinemaId') cinemaId: string, @Body() dto: CreateSessionDto): Promise<SessionDto> {
     return this.sessions.create(cinemaId, dto);
@@ -31,6 +33,7 @@ export class SessionsController {
 
   @Get('sessions/:id/cancel-preview')
   @Auth(Permission.CancelSessions)
+  @ApiOperation({ summary: 'Получить число затронутых заказов и сумму возврата перед отменой сеанса' })
   @ApiOkResponse({ type: CancelSessionPreviewDto })
   @ApiNotFoundResponse()
   getCancelPreview(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string): Promise<CancelSessionPreviewDto> {
@@ -40,6 +43,7 @@ export class SessionsController {
   @Post('sessions/:id/cancel')
   @HttpCode(HttpStatus.OK)
   @Auth(Permission.CancelSessions)
+  @ApiOperation({ summary: 'Отменить сеанс с массовым возвратом билетов' })
   @ApiOkResponse({ type: CancelSessionResultDto })
   @ApiNotFoundResponse()
   cancel(
@@ -53,6 +57,7 @@ export class SessionsController {
   @Delete('sessions/:id')
   @HttpCode(HttpStatus.NO_CONTENT)
   @Auth(Permission.ManageSchedule)
+  @ApiOperation({ summary: 'Удалить сеанс без проданных билетов' })
   @ApiNoContentResponse()
   @ApiNotFoundResponse()
   remove(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string): Promise<void> {

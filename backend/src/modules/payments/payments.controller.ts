@@ -1,5 +1,5 @@
 import { Body, Controller, HttpCode, HttpStatus, Param, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { plainToInstance } from 'class-transformer';
 import { validateSync } from 'class-validator';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
@@ -14,6 +14,7 @@ export class PaymentsController {
   constructor(private readonly payments: PaymentsService) {}
 
   @Post('orders/:orderId/payments')
+  @ApiOperation({ summary: 'Создать платеж в ЮKassa для онлайн-заказа' })
   @ApiCreatedResponse({ type: PaymentDto, description: 'Созданный платеж в ЮKassa со ссылкой на оплату' })
   @ApiNotFoundResponse()
   @ApiConflictResponse()
@@ -23,6 +24,7 @@ export class PaymentsController {
 
   @Post('orders/:orderNumber/payments/sync')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Синхронизировать статус платежа заказа с API ЮKassa' })
   @ApiOkResponse()
   syncOrderPayment(@Param('orderNumber') orderNumber: string): Promise<{ status: string }> {
     return this.payments.syncOrderPayment(orderNumber);
@@ -30,6 +32,7 @@ export class PaymentsController {
 
   @Post('payments/yookassa/webhook')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Обработать входящее webhook-уведомление ЮKassa' })
   @ApiOkResponse({ type: WebhookAckDto })
   @ApiBadRequestResponse()
   handleYooKassaWebhook(@Body() body: unknown): Promise<WebhookAckDto> {

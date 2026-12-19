@@ -3,6 +3,7 @@ import { ConfigService } from '@nestjs/config';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Queue, Worker, type ConnectionOptions } from 'bullmq';
 import type { Repository } from 'typeorm';
+import { escapeHtml } from '@/common/mail/html-escape.util.js';
 import { MailService } from '@/common/mail/mail.service.js';
 import { formatDateTime, MINUTE_MS } from '@/common/time/zoned-time.js';
 import { type EnvironmentVariables, NodeEnvironment } from '@/config/environment.js';
@@ -216,7 +217,7 @@ export class TicketsService implements OnModuleInit, OnModuleDestroy {
     const formattedTime = formatDateTime(order.session.startsAt, order.cinema.timezone);
     const seatsText = activeTickets.map((ticket) => `Ряд ${ticket.seat.row}, место ${ticket.seat.number} (код ${ticket.code})`).join('; ');
     const seatsHtml = activeTickets
-      .map((ticket) => `<li style="margin:0 0 4px;">Ряд ${ticket.seat.row}, место ${ticket.seat.number} — код <strong>${ticket.code}</strong></li>`)
+      .map((ticket) => `<li style="margin:0 0 4px;">Ряд ${ticket.seat.row}, место ${ticket.seat.number} — код <strong>${escapeHtml(ticket.code)}</strong></li>`)
       .join('');
     const cabinetUrl = `${this.#cinemaPublicUrl}/cabinet`;
 
@@ -235,9 +236,9 @@ export class TicketsService implements OnModuleInit, OnModuleDestroy {
       html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#060606;color:#ece6d8;">
   <h1 style="margin:0 0 12px;font-size:20px;">Кинотеатр «Луч»</h1>
   <p style="margin:0 0 12px;">Напоминаем: ваш сеанс начнется через 3 часа.</p>
-  <p style="margin:0 0 6px;"><strong>${order.session.film.title}</strong> (${order.session.format})</p>
-  <p style="margin:0 0 6px;color:#f0c779;">${formattedTime}</p>
-  <p style="margin:0 0 14px;color:#a8a298;">${order.cinema.name}, ${order.cinema.address}, зал ${order.session.hall.name}</p>
+  <p style="margin:0 0 6px;"><strong>${escapeHtml(order.session.film.title)}</strong> (${escapeHtml(order.session.format)})</p>
+  <p style="margin:0 0 6px;color:#f0c779;">${escapeHtml(formattedTime)}</p>
+  <p style="margin:0 0 14px;color:#a8a298;">${escapeHtml(order.cinema.name)}, ${escapeHtml(order.cinema.address)}, зал ${escapeHtml(order.session.hall.name)}</p>
   <ul style="margin:0 0 16px;padding-left:18px;font-size:14px;">${seatsHtml}</ul>
   <p style="margin:0;font-size:13px;"><a href="${cabinetUrl}" style="color:#f0c779;">Открыть билеты в личном кабинете</a></p>
 </div>`,
@@ -273,9 +274,9 @@ export class TicketsService implements OnModuleInit, OnModuleDestroy {
       ].join('\n'),
       html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#060606;color:#ece6d8;">
   <h1 style="margin:0 0 12px;font-size:20px;">Кинотеатр «Луч»</h1>
-  <p style="margin:0 0 12px;">Ваши билеты по заказу <strong>${order.number}</strong> готовы и приложены в PDF-файле.</p>
-  <p style="margin:0 0 8px;"><strong>${pdfData.filmTitle}</strong> (${pdfData.format})</p>
-  <p style="margin:0 0 16px;color:#a8a298;">${pdfData.cinemaName}, ${pdfData.hallName}</p>
+  <p style="margin:0 0 12px;">Ваши билеты по заказу <strong>${escapeHtml(order.number)}</strong> готовы и приложены в PDF-файле.</p>
+  <p style="margin:0 0 8px;"><strong>${escapeHtml(pdfData.filmTitle)}</strong> (${escapeHtml(pdfData.format)})</p>
+  <p style="margin:0 0 16px;color:#a8a298;">${escapeHtml(pdfData.cinemaName)}, ${escapeHtml(pdfData.hallName)}</p>
   <p style="margin:0 0 8px;font-size:13px;"><a href="${cabinetUrl}" style="color:#f0c779;">Открыть заказ в личном кабинете</a></p>
   <p style="margin:0;font-size:13px;"><a href="${refundUrl}" style="color:#f0c779;">Оформить возврат билетов (одноразовая ссылка)</a></p>
 </div>`,

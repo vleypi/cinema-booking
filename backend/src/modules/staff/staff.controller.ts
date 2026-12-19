@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
-import { ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { type IPage, PageDto } from '@/common/pagination/page.js';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { Auth, CurrentStaff } from '@/modules/auth/auth.decorator.js';
@@ -18,6 +18,7 @@ export class StaffController {
 
   @Get('cinemas/:cinemaId/staff')
   @Auth(Permission.ManageStaff)
+  @ApiOperation({ summary: 'Получить список сотрудников кинотеатра' })
   @ApiOkResponse({ type: PageDto(StaffDto) })
   findPageByCinema(@Param('cinemaId') cinemaId: string, @Query() query: ListStaffQueryDto): Promise<IPage<StaffDto>> {
     return this.staff.findPageByCinema(cinemaId, query);
@@ -25,6 +26,7 @@ export class StaffController {
 
   @Post('staff')
   @Auth(Permission.ManageStaff)
+  @ApiOperation({ summary: 'Создать учётную запись сотрудника с временным паролем' })
   @ApiCreatedResponse({ type: StaffDto })
   @ApiConflictResponse()
   create(@CurrentStaff() actor: StaffUser, @Body() dto: CreateStaffDto): Promise<StaffDto> {
@@ -33,6 +35,7 @@ export class StaffController {
 
   @Patch('staff/:id')
   @Auth(Permission.ManageStaff)
+  @ApiOperation({ summary: 'Обновить роль, кинотеатры, статус блокировки или сбросить пароль сотрудника' })
   @ApiOkResponse({ type: StaffDto })
   @ApiNotFoundResponse()
   update(@CurrentStaff() actor: StaffUser, @Param('id', ParseIdPipe) id: string, @Body() dto: UpdateStaffDto): Promise<StaffDto> {

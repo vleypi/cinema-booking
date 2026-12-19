@@ -1,6 +1,6 @@
 import { Body, Controller, Get, HttpCode, HttpStatus, Param, Patch, Post, Req, Res } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
-import { ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
+import { ApiNoContentResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags, ApiTooManyRequestsResponse } from '@nestjs/swagger';
 import type { CookieOptions, Request, Response } from 'express';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import type { EnvironmentVariables } from '@/config/environment.js';
@@ -33,6 +33,7 @@ export class CustomersController {
 
   @Post('auth/request-otp')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Отправить одноразовый 6-значный код входа на email зрителя' })
   @ApiNoContentResponse()
   @ApiTooManyRequestsResponse()
   requestOtp(@Body() { email }: RequestOtpDto): Promise<void> {
@@ -41,6 +42,7 @@ export class CustomersController {
 
   @Post('auth/verify-otp')
   @HttpCode(HttpStatus.OK)
+  @ApiOperation({ summary: 'Подтвердить OTP-код и открыть сессию зрителя' })
   @ApiOkResponse({ type: CustomerProfileDto })
   async verifyOtp(@Body() { email, code }: VerifyOtpDto, @Res({ passthrough: true }) response: Response): Promise<CustomerProfileDto> {
     const { customer, tokens } = await this.customers.verifyOtp(email, code);
@@ -51,6 +53,7 @@ export class CustomersController {
 
   @Post('auth/refresh')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Обновить JWT-токены зрителя по refresh cookie' })
   @ApiNoContentResponse()
   async refresh(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<void> {
     try {
@@ -64,6 +67,7 @@ export class CustomersController {
 
   @Post('auth/logout')
   @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiOperation({ summary: 'Завершить сессию зрителя и очистить cookie' })
   @ApiNoContentResponse()
   async logout(@Req() request: Request, @Res({ passthrough: true }) response: Response): Promise<void> {
     await this.customers.logout(request.cookies?.[CUSTOMER_COOKIE_NAMES.refresh]);
@@ -72,6 +76,7 @@ export class CustomersController {
 
   @Get('auth/session')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Проверить действительность сессии зрителя' })
   @ApiOkResponse({ type: SessionDto })
   checkSession(): SessionDto {
     return { authenticated: true };
@@ -79,6 +84,7 @@ export class CustomersController {
 
   @Get('me')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Получить профиль текущего зрителя' })
   @ApiOkResponse({ type: CustomerProfileDto })
   me(@CurrentCustomer() customer: Customer): CustomerProfileDto {
     return this.customers.getProfile(customer);
@@ -86,6 +92,7 @@ export class CustomersController {
 
   @Patch('me')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Обновить имя и телефон зрителя' })
   @ApiOkResponse({ type: CustomerProfileDto })
   updateProfile(@CurrentCustomer() customer: Customer, @Body() dto: UpdateCustomerProfileDto): Promise<CustomerProfileDto> {
     return this.customers.updateProfile(customer, dto);
@@ -93,6 +100,7 @@ export class CustomersController {
 
   @Get('orders')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Получить список предстоящих и прошедших заказов зрителя' })
   @ApiOkResponse({ type: CustomerOrdersListDto })
   getOrders(@CurrentCustomer() customer: Customer): Promise<CustomerOrdersListDto> {
     return this.customers.getOrders(customer.id);
@@ -100,6 +108,7 @@ export class CustomersController {
 
   @Get('orders/:id')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Получить детали заказа зрителя с подписанными QR-кодами' })
   @ApiOkResponse({ type: CustomerOrderDto })
   @ApiNotFoundResponse()
   getOrder(@CurrentCustomer() customer: Customer, @Param('id', ParseIdPipe) id: string): Promise<CustomerOrderDto> {
@@ -108,6 +117,7 @@ export class CustomersController {
 
   @Get('orders/:id/pdf')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Скачать электронные билеты заказа в формате PDF' })
   @ApiNotFoundResponse()
   async downloadOrderPdf(
     @CurrentCustomer() customer: Customer,
@@ -122,6 +132,7 @@ export class CustomersController {
 
   @Get('orders/:id/tickets/:ticketId/qr')
   @CustomerAuth()
+  @ApiOperation({ summary: 'Получить PNG-изображение подписанного QR-кода билета' })
   @ApiNotFoundResponse()
   async getTicketQrImage(
     @CurrentCustomer() customer: Customer,

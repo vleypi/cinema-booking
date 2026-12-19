@@ -1,5 +1,5 @@
 import { Body, Controller, Get, Param, Post } from '@nestjs/common';
-import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiTags } from '@nestjs/swagger';
+import { ApiBadRequestResponse, ApiConflictResponse, ApiCreatedResponse, ApiNotFoundResponse, ApiOkResponse, ApiOperation, ApiTags } from '@nestjs/swagger';
 import { ParseIdPipe } from '@/common/validation/parse-id.pipe.js';
 import { CreateOrderDto } from '@/modules/orders/dto/create-order.dto.js';
 import { OrderDto } from '@/modules/orders/dto/order.dto.js';
@@ -12,6 +12,7 @@ export class OrdersController {
   constructor(private readonly orders: OrdersService) {}
 
   @Get('sessions/:sessionId/seats')
+  @ApiOperation({ summary: 'Получить схему зала сеанса с ценами и занятостью мест' })
   @ApiOkResponse({ type: SessionSeatsDto, description: 'Схема зала сеанса с ценами и занятостью мест' })
   @ApiNotFoundResponse()
   @ApiConflictResponse()
@@ -20,6 +21,7 @@ export class OrdersController {
   }
 
   @Post('orders')
+  @ApiOperation({ summary: 'Создать онлайн-заказ и забронировать места на 10 минут' })
   @ApiCreatedResponse({ type: OrderDto, description: 'Созданный онлайн-заказ с бронью мест на 10 минут' })
   @ApiBadRequestResponse()
   @ApiNotFoundResponse()
