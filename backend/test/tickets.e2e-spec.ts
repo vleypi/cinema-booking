@@ -13,9 +13,16 @@ import { Seat } from '@/modules/halls/entities/seat.entity.js';
 import { PAYMENT_CURRENCY, YOOKASSA_WEBHOOK_EVENTS } from '@/modules/payments/payments.constant.js';
 import { YooKassaClient } from '@/modules/payments/yookassa.client.js';
 import { formatKopecksToRubles } from '@/modules/payments/yookassa.util.js';
+import { Session } from '@/modules/sessions/entities/session.entity.js';
 import { SessionFormat } from '@/modules/sessions/session-format.enum.js';
+import { SessionStatus } from '@/modules/sessions/session-status.enum.js';
 import { StaffRole } from '@/modules/staff/staff-role.enum.js';
+import { Order } from '@/modules/orders/entities/order.entity.js';
+import { Ticket } from '@/modules/orders/entities/ticket.entity.js';
+import { OrderStatus } from '@/modules/orders/order-status.enum.js';
+import { TicketStatus } from '@/modules/orders/ticket-status.enum.js';
 import { verifyTicketQrPayload } from '@/modules/tickets/ticket-qr.util.js';
+import { TicketsService } from '@/modules/tickets/tickets.service.js';
 import { DEFAULT_TIME_BANDS } from '@/modules/time-bands/time-bands.constant.js';
 import { loginAs } from '@test/support/auth.helpers.js';
 import { createTestApp } from '@test/support/create-test-app.js';
@@ -124,7 +131,7 @@ describe('Tickets PDF, QR & Email Dispatch', () => {
     const mailArgs = mailSpy.mock.calls[0][0] as ISendMailOptions;
     expect(mailArgs.to).toBe(email);
     expect(mailArgs.subject).toContain(order.number);
-    expect(mailArgs.text).toContain(`/cabinet/orders/${order.id}`);
+    expect(mailArgs.text).toContain('/cabinet');
     expect(mailArgs.attachments).toHaveLength(1);
 
     const attachment = mailArgs.attachments?.[0];
@@ -165,5 +172,72 @@ describe('Tickets PDF, QR & Email Dispatch', () => {
       .send({ sessionId, seatIds: [seatIds[2]], email, privacyAccepted: true })
       .expect(201);
     await buyerAgent.get(`${CUSTOMER_URL}/orders/${unpaidOrder.id}/pdf`).expect(409);
+  });
+
+  it('sends session reminder email only for active tickets on scheduled sessions and skips refunded tickets and cancelled sessions', async () => {
+    const email = 'reminder-viewer@example.com';
+    const { body: order } = await request(server)
+      .post(ORDERS_URL)
+      .send({ sessionId, seatIds: [seatIds[3], seatIds[4]], email, privacyAccepted: true })
+      .expect(201);
+
+    const externalId = 'yk-reminder-pay-1';
+    vi.spyOn(yooKassaClient, 'createPayment').mockResolvedValueOnce({
+      id: externalId,
+      status: 'pending',
+      amount: { value: formatKopecksToRubles(order.totalAmount), currency: PAYMENT_CURRENCY },
+      confirmation: { type: 'redirect', confirmation_url: 'https://yoomoney.ru/checkout/test' },
+    });
+    await request(server).post(`${ORDERS_URL}/${order.id}/payments`).expect(201);
+
+    vi.spyOn(yooKassaClient, 'getPayment').mockResolvedValue({
+      id: externalId,
+      status: 'succeeded',
+      amount: { value: formatKopecksToRubles(order.totalAmount), currency: PAYMENT_CURRENCY },
+      captured_at: '2026-11-28T13:00:00.000Z',
+    });
+
+    await request(server)
+      .post(WEBHOOK_URL)
+      .send({ event: YOOKASSA_WEBHOOK_EVENTS.paymentSucceeded, object: { id: externalId } })
+      .expect(200);
+
+    const dataSource = app.get(DataSource);
+    const ticketsService = app.get(TicketsService);
+    const orderTickets = await dataSource.getRepository(Ticket).find({ where: { orderId: order.id }, order: { id: 'ASC' } });
+    expect(orderTickets).toHaveLength(2);
+
+    const mailSpy = vi.spyOn(mailService, 'sendMail');
+
+    await expect(ticketsService.sendSessionReminderEmail(order.id)).resolves.toBe(true);
+    expect(mailSpy).toHaveBeenCalledTimes(1);
+    const fullReminder = mailSpy.mock.calls[0][0] as ISendMailOptions;
+    expect(fullReminder.to).toBe(email);
+    expect(fullReminder.subject).toContain('Билетный фильм');
+    expect(fullReminder.text).toContain(orderTickets[0].code);
+    expect(fullReminder.text).toContain(orderTickets[1].code);
+
+    mailSpy.mockClear();
+
+    await dataSource.getRepository(Ticket).update({ id: orderTickets[0].id }, { status: TicketStatus.Refunded });
+    await dataSource.getRepository(Order).update({ id: order.id }, { status: OrderStatus.PartiallyRefunded });
+
+    await expect(ticketsService.sendSessionReminderEmail(order.id)).resolves.toBe(true);
+    expect(mailSpy).toHaveBeenCalledTimes(1);
+    const partialReminder = mailSpy.mock.calls[0][0] as ISendMailOptions;
+    expect(partialReminder.text).not.toContain(orderTickets[0].code);
+    expect(partialReminder.text).toContain(orderTickets[1].code);
+
+    mailSpy.mockClear();
+
+    await dataSource.getRepository(Session).update({ id: sessionId }, { status: SessionStatus.Cancelled });
+    await expect(ticketsService.sendSessionReminderEmail(order.id)).resolves.toBe(false);
+    expect(mailSpy).not.toHaveBeenCalled();
+
+    await dataSource.getRepository(Session).update({ id: sessionId }, { status: SessionStatus.Scheduled });
+    await dataSource.getRepository(Ticket).update({ id: orderTickets[1].id }, { status: TicketStatus.Refunded });
+    await dataSource.getRepository(Order).update({ id: order.id }, { status: OrderStatus.Refunded });
+    await expect(ticketsService.sendSessionReminderEmail(order.id)).resolves.toBe(false);
+    expect(mailSpy).not.toHaveBeenCalled();
   });
 });

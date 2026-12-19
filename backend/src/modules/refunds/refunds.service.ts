@@ -25,6 +25,7 @@ import { RefundReason } from '@/modules/refunds/refund-reason.enum.js';
 import { RefundStatus } from '@/modules/refunds/refund-status.enum.js';
 import { verifyRefundToken } from '@/modules/refunds/refund-token.util.js';
 import { MIN_USED_TOKEN_TTL_SECONDS, REFUND_MESSAGES, usedRefundTokenKey } from '@/modules/refunds/refunds.constant.js';
+import { TicketsService } from '@/modules/tickets/tickets.service.js';
 
 interface IExecuteRefundParams {
   order: Order;
@@ -46,6 +47,7 @@ export class RefundsService {
     private readonly mail: MailService,
     private readonly yooKassa: YooKassaClient,
     private readonly audit: AuditService,
+    private readonly ticketsService: TicketsService,
     config: ConfigService<EnvironmentVariables, true>,
     @InjectRepository(Order) private readonly orders: Repository<Order>,
     @InjectRepository(Payment) private readonly payments: Repository<Payment>,
@@ -258,6 +260,10 @@ export class RefundsService {
 
       return { refund, orderStatus: nextOrderStatus };
     });
+
+    if (result.orderStatus === OrderStatus.Refunded) {
+      await this.ticketsService.cancelSessionReminderEmail(order.id).catch(() => undefined);
+    }
 
     if (order.contactEmail) {
       const rubleAmount = formatKopecksToRubles(amount);

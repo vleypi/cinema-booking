@@ -23,12 +23,12 @@ test.describe("CRM Box Office, QR Scanner, Reports & Refunds (Stage 4)", () => {
     await page.getByRole("button", { name: "Следующий день" }).click();
     await page.waitForTimeout(400);
 
-    let sessionCard = page.locator("button").filter({ hasText: /\d{2}:\d{2}/ }).first();
+    let sessionCard = page.locator("button").filter({ hasText: /\d{2}:\d{2}/ }).last();
     for (let shift = 0; shift < 4; shift++) {
       if (await sessionCard.isVisible().catch(() => false)) break;
       await page.getByRole("button", { name: "Следующий день" }).click();
       await page.waitForTimeout(400);
-      sessionCard = page.locator("button").filter({ hasText: /\d{2}:\d{2}/ }).first();
+      sessionCard = page.locator("button").filter({ hasText: /\d{2}:\d{2}/ }).last();
     }
 
     await expect(sessionCard).toBeVisible();
@@ -42,7 +42,7 @@ test.describe("CRM Box Office, QR Scanner, Reports & Refunds (Stage 4)", () => {
 
     const seatsToPick = Math.min(availableCount, 2);
     for (let index = 0; index < seatsToPick; index++) {
-      await availableSeats.first().click();
+      await availableSeats.last().click();
     }
 
     await page.getByRole("button", { name: "Продать билеты" }).click();
