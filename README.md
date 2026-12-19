@@ -26,6 +26,14 @@
 
 ![Афиша](docs/images/cinema-afisha.png)
 
+**Поиск фильма по части названия**
+
+![Поиск фильма](docs/images/cinema-search.png)
+
+**Раздел «Скоро в прокате»**
+
+![Скоро в прокате](docs/images/cinema-coming-soon.png)
+
 **Расписание сеансов**
 
 ![Расписание сеансов](docs/images/cinema-schedule.png)
@@ -136,6 +144,10 @@
 
 ![Журнал аудита](docs/images/crm-audit.png)
 
+### Интерактивная документация API (Swagger)
+
+![Документация API Swagger](docs/images/api-swagger.png)
+
 ## Как запустить
 
 Потребуются Git и Docker. Для разработки без Docker нужны Node.js 24 или новее и pnpm.
@@ -189,8 +201,12 @@ cinema-booking/
 │   └── shared/            клиент API, общие UI-компоненты, схемы, конфиги
 ├── docker/                Docker Compose и Dockerfile
 ├── docs/
-│   ├── images/            скриншоты приложений
-│   └── project/           ТЗ, ER-диаграмма, план-график, руководство персонала, отчёты о тестировании, сценарий защиты
+│   ├── images/            скриншоты приложений и Swagger
+│   └── project/
+│       ├── TZ.pdf, ER.pdf, PLAN.pdf
+│       ├── reports/       отчёты по контрольным работам (КР3, КР4)
+│       ├── testing/       отчёты о тестировании этапов и итоговый отчёт OWASP
+│       └── guides/        руководство пользователя для персонала и сценарий защиты
 ├── .github/workflows/     CI
 ├── pnpm-workspace.yaml    пакеты монорепозитория и каталог зависимостей
 └── turbo.json             задачи Turborepo
@@ -201,8 +217,13 @@ cinema-booking/
 - Техническое задание: [docs/project/TZ.pdf](docs/project/TZ.pdf) ([TZ.md](docs/project/TZ.md))
 - ER-диаграмма базы данных: [docs/project/ER.pdf](docs/project/ER.pdf)
 - План-график (этапы 1–5): [docs/project/PLAN.pdf](docs/project/PLAN.pdf)
-- Руководство пользователя для персонала: [docs/project/STAFF_GUIDE.pdf](docs/project/STAFF_GUIDE.pdf) ([STAFF_GUIDE.md](docs/project/STAFF_GUIDE.md))
-- Итоговый отчёт о тестировании и аудит OWASP Top 10: [docs/project/TEST_REPORT_FINAL.pdf](docs/project/TEST_REPORT_FINAL.pdf) ([TEST_REPORT_FINAL.md](docs/project/TEST_REPORT_FINAL.md))
-- Отчёт по контрольной работе № 3: [docs/project/REPORT_KR3.pdf](docs/project/REPORT_KR3.pdf) ([REPORT_KR3.md](docs/project/REPORT_KR3.md))
-- Демонстрационный сценарий защиты: [docs/project/DEMO_SCENARIO.pdf](docs/project/DEMO_SCENARIO.pdf) ([DEMO_SCENARIO.md](docs/project/DEMO_SCENARIO.md))
+- Отчёты по контрольным работам:
+  - КР3 (этапы 3–4): [docs/project/reports/REPORT_KR3.pdf](docs/project/reports/REPORT_KR3.pdf) ([REPORT_KR3.md](docs/project/reports/REPORT_KR3.md))
+  - КР4 (этап 5, финал): [docs/project/reports/REPORT_KR4.pdf](docs/project/reports/REPORT_KR4.pdf) ([REPORT_KR4.md](docs/project/reports/REPORT_KR4.md))
+- Отчёты о тестировании:
+  - Итоговый отчёт и аудит OWASP Top 10: [docs/project/testing/TEST_REPORT_FINAL.pdf](docs/project/testing/TEST_REPORT_FINAL.pdf) ([TEST_REPORT_FINAL.md](docs/project/testing/TEST_REPORT_FINAL.md))
+  - Этапы 2, 3, 4: `docs/project/testing/TEST_REPORT_STAGE_2–4.*`
+- Руководства и защита:
+  - Руководство пользователя для персонала: [docs/project/guides/STAFF_GUIDE.pdf](docs/project/guides/STAFF_GUIDE.pdf) ([STAFF_GUIDE.md](docs/project/guides/STAFF_GUIDE.md))
+  - Демонстрационный сценарий защиты: [docs/project/guides/DEMO_SCENARIO.pdf](docs/project/guides/DEMO_SCENARIO.pdf) ([DEMO_SCENARIO.md](docs/project/guides/DEMO_SCENARIO.md))
 - Интерактивная документация API (Swagger): `http://localhost:3000/api/docs`
