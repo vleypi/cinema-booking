@@ -1,7 +1,11 @@
 export const TICKET_EMAILS_QUEUE = 'ticket-emails';
 export const SEND_ORDER_TICKETS_JOB = 'send-order-tickets';
+export const SEND_SESSION_REMINDER_JOB = 'send-session-reminder';
 export const TICKET_QR_PREFIX = 'LUCH:v1';
 export const CHECK_IN_OPEN_BEFORE_MINUTES = 30;
+export const SESSION_REMINDER_BEFORE_HOURS = 3;
+
+export const sessionReminderJobId = (orderId: string): string => `session-reminder-${orderId}`;
 
 export enum CheckInReasonCode {
   InvalidQr = 'INVALID_QR',

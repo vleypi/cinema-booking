@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import PDFDocument from 'pdfkit';
+import { formatDateTime } from '@/common/time/zoned-time.js';
 import { formatKopecksToRubles } from '@/modules/payments/yookassa.util.js';
 import { generateTicketQrPng, signTicketQrPayload } from '@/modules/tickets/ticket-qr.util.js';
 
@@ -90,16 +91,6 @@ export interface IOrderTicketsPdfData {
 
 const findFirstExistingPath = (paths: readonly string[]): string | null => paths.find((candidate) => existsSync(candidate)) ?? null;
 
-const formatSessionDateTime = (startsAt: Date, timeZone: string): string =>
-  new Intl.DateTimeFormat('ru-RU', {
-    timeZone,
-    day: '2-digit',
-    month: 'long',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  }).format(startsAt);
-
 export const buildOrderTicketsPdf = async (
   data: IOrderTicketsPdfData,
   qrSecret: string,
@@ -112,7 +103,7 @@ export const buildOrderTicketsPdf = async (
   const layout = PAGE_LAYOUTS[format];
   const regularFontPath = findFirstExistingPath(REGULAR_FONT_CANDIDATES);
   const boldFontPath = findFirstExistingPath(BOLD_FONT_CANDIDATES) ?? regularFontPath;
-  const formattedTime = formatSessionDateTime(data.startsAt, data.cinemaTimezone);
+  const formattedTime = formatDateTime(data.startsAt, data.cinemaTimezone);
 
   return new Promise<Buffer>((resolve, reject) => {
     const doc = new PDFDocument({ size: layout.size, margin: layout.margin, autoFirstPage: false });

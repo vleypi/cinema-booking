@@ -7,11 +7,12 @@ interface ISectionProps {
   id?: string;
   title: string;
   note?: ReactNode;
+  action?: ReactNode;
   className?: string;
   children: ReactNode;
 }
 
-export const Section = ({ id, title, note, className, children }: ISectionProps) => {
+export const Section = ({ id, title, note, action, className, children }: ISectionProps) => {
   const titleId = id && `${id}-title`;
 
   return (
@@ -20,6 +21,7 @@ export const Section = ({ id, title, note, className, children }: ISectionProps)
         <div className="mb-[clamp(1.75rem,3vw,2.75rem)] flex flex-wrap items-end justify-between gap-x-16 gap-y-8">
           <MaskedHeading id={titleId} text={title} className={SECTION_TITLE_CLASS_NAME} />
           {note && <p className={SECTION_NOTE_CLASS_NAME}>{note}</p>}
+          {action}
         </div>
         {children}
       </div>

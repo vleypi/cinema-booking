@@ -4,7 +4,7 @@ import { InjectRepository } from '@nestjs/typeorm';
 import { Queue, Worker, type ConnectionOptions } from 'bullmq';
 import type { Repository } from 'typeorm';
 import { MailService } from '@/common/mail/mail.service.js';
-import { MINUTE_MS } from '@/common/time/zoned-time.js';
+import { formatDateTime, MINUTE_MS } from '@/common/time/zoned-time.js';
 import { type EnvironmentVariables, NodeEnvironment } from '@/config/environment.js';
 import { Hall } from '@/modules/halls/entities/hall.entity.js';
 import { Order } from '@/modules/orders/entities/order.entity.js';
@@ -16,6 +16,7 @@ import { SessionStatus } from '@/modules/sessions/session-status.enum.js';
 import type { StaffUser } from '@/modules/staff/entities/staff-user.entity.js';
 import type { CheckInHallOptionDto, CheckInResultDto, CheckInTicketDetailsDto } from '@/modules/tickets/dto/check-in-result.dto.js';
 import type { CheckInTicketDto } from '@/modules/tickets/dto/check-in-ticket.dto.js';
+import { calculateSessionReminderDelayMs, isOrderEligibleForSessionReminder } from '@/modules/tickets/session-reminder.util.js';
 import { buildOrderTicketsPdf, type IOrderTicketsPdfData, type TicketPdfFormat } from '@/modules/tickets/ticket-pdf.util.js';
 import { generateTicketQrPng, signTicketQrPayload, verifyTicketQrPayload } from '@/modules/tickets/ticket-qr.util.js';
 import {
@@ -23,6 +24,8 @@ import {
   CHECK_IN_OPEN_BEFORE_MINUTES,
   CheckInReasonCode,
   SEND_ORDER_TICKETS_JOB,
+  SEND_SESSION_REMINDER_JOB,
+  sessionReminderJobId,
   TICKET_EMAILS_QUEUE,
   TICKET_MESSAGES,
 } from '@/modules/tickets/tickets.constant.js';
@@ -121,6 +124,10 @@ export class TicketsService implements OnModuleInit, OnModuleDestroy {
     this.#worker = new Worker<ISendOrderTicketsJobData>(
       TICKET_EMAILS_QUEUE,
       async (job) => {
+        if (job.name === SEND_SESSION_REMINDER_JOB) {
+          await this.sendSessionReminderEmail(job.data.orderId);
+          return;
+        }
         await this.sendOrderTicketsEmail(job.data.orderId);
       },
       { connection },
@@ -159,6 +166,84 @@ export class TicketsService implements OnModuleInit, OnModuleDestroy {
         removeOnFail: 100,
       },
     );
+
+    await this.scheduleSessionReminderEmail(orderId);
+  }
+
+  async scheduleSessionReminderEmail(orderId: string, now = new Date()): Promise<boolean> {
+    if (!this.#queue) return false;
+
+    const order = await this.#loadOrderForTickets(orderId);
+    if (!order || !isOrderEligibleForSessionReminder(order, now)) return false;
+
+    const delay = calculateSessionReminderDelayMs(order.session.startsAt, now);
+    if (delay === null) return false;
+
+    await this.#queue.add(
+      SEND_SESSION_REMINDER_JOB,
+      { orderId },
+      {
+        jobId: sessionReminderJobId(orderId),
+        delay,
+        attempts: JOB_ATTEMPTS,
+        backoff: { type: 'exponential', delay: JOB_BACKOFF_MS },
+        removeOnComplete: true,
+        removeOnFail: 100,
+      },
+    );
+
+    return true;
+  }
+
+  async cancelSessionReminderEmail(orderId: string): Promise<void> {
+    if (!this.#queue) return;
+
+    const job = await this.#queue.getJob(sessionReminderJobId(orderId));
+    if (job) {
+      await job.remove().catch(() => undefined);
+    }
+  }
+
+  async sendSessionReminderEmail(orderId: string, now = new Date()): Promise<boolean> {
+    const order = await this.#loadOrderForTickets(orderId);
+    if (!order || !isOrderEligibleForSessionReminder(order, now) || !order.contactEmail) return false;
+
+    const activeTickets = order.tickets
+      .filter((ticket) => ticket.status === TicketStatus.Active)
+      .toSorted((first, second) => first.seat.row - second.seat.row || first.seat.number - second.seat.number);
+    if (activeTickets.length === 0) return false;
+
+    const formattedTime = formatDateTime(order.session.startsAt, order.cinema.timezone);
+    const seatsText = activeTickets.map((ticket) => `Ряд ${ticket.seat.row}, место ${ticket.seat.number} (код ${ticket.code})`).join('; ');
+    const seatsHtml = activeTickets
+      .map((ticket) => `<li style="margin:0 0 4px;">Ряд ${ticket.seat.row}, место ${ticket.seat.number} — код <strong>${ticket.code}</strong></li>`)
+      .join('');
+    const cabinetUrl = `${this.#cinemaPublicUrl}/cabinet`;
+
+    await this.mail.sendMail({
+      to: order.contactEmail,
+      subject: `Напоминание о сеансе: ${order.session.film.title} — Кинотеатр «Луч»`,
+      text: [
+        `Напоминаем о вашем сеансе в кинотеатре «Луч» через 3 часа.`,
+        `Заказ: ${order.number}`,
+        `Фильм: ${order.session.film.title} (${order.session.format})`,
+        `Дата и время: ${formattedTime}`,
+        `Кинотеатр: ${order.cinema.name}, ${order.cinema.address}, зал ${order.session.hall.name}`,
+        `Билеты: ${seatsText}`,
+        `Личный кабинет: ${cabinetUrl}`,
+      ].join('\n'),
+      html: `<div style="font-family:sans-serif;max-width:520px;margin:0 auto;padding:24px;background:#060606;color:#ece6d8;">
+  <h1 style="margin:0 0 12px;font-size:20px;">Кинотеатр «Луч»</h1>
+  <p style="margin:0 0 12px;">Напоминаем: ваш сеанс начнется через 3 часа.</p>
+  <p style="margin:0 0 6px;"><strong>${order.session.film.title}</strong> (${order.session.format})</p>
+  <p style="margin:0 0 6px;color:#f0c779;">${formattedTime}</p>
+  <p style="margin:0 0 14px;color:#a8a298;">${order.cinema.name}, ${order.cinema.address}, зал ${order.session.hall.name}</p>
+  <ul style="margin:0 0 16px;padding-left:18px;font-size:14px;">${seatsHtml}</ul>
+  <p style="margin:0;font-size:13px;"><a href="${cabinetUrl}" style="color:#f0c779;">Открыть билеты в личном кабинете</a></p>
+</div>`,
+    });
+
+    return true;
   }
 
   async sendOrderTicketsEmail(orderId: string): Promise<void> {

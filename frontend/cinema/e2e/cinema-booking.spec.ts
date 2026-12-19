@@ -145,4 +145,27 @@ test.describe("Cinema client application (Stage 3)", () => {
       expect(overflow, `Horizontal overflow detected on ${route} at 360px`).toBeLessThanOrEqual(0);
     }
   });
+
+  test("searches films by partial case-insensitive title and shows empty state when nothing matches", async ({ page }) => {
+    await page.setViewportSize({ width: 1280, height: 800 });
+    await page.goto("/");
+
+    const afishaSection = page.locator("#afisha");
+    const firstFilmTitle = (await afishaSection.locator('a[href^="/films/"] span.font-display').first().textContent())?.trim() ?? "";
+    expect(firstFilmTitle.length).toBeGreaterThan(2);
+
+    const searchInput = page.getByLabel("Найти фильм");
+    await expect(searchInput).toBeVisible();
+
+    const partialQuery = firstFilmTitle.slice(0, Math.min(4, firstFilmTitle.length)).toLowerCase();
+    await searchInput.fill(partialQuery);
+    await expect(afishaSection.getByText(firstFilmTitle)).toBeVisible();
+
+    const missingQuery = "НесуществующийФильм999";
+    await searchInput.fill(missingQuery);
+    await expect(afishaSection.getByText(`По запросу «${missingQuery}» фильмов нет. Попробуйте другое название`)).toBeVisible();
+
+    await page.getByRole("button", { name: "Очистить поиск" }).click();
+    await expect(afishaSection.getByText(firstFilmTitle)).toBeVisible();
+  });
 });
